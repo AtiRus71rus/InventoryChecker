@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Детали инвентаризации</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="app-container">
+        <header class="app-header">
+            <div class="logo-container">
+                <button class="back-btn" onclick="goBack()">&larr;</button>
+                <img src="logo.png" alt="Логотип компании" class="logo">
+            </div>
+            <h1>Инвентаризация ИТ-оборудования</h1>
+            <nav class="main-nav">
+                <button id="inventory-list-btn" class="nav-btn">Список инвентаризаций</button>
+                <button id="scan-btn" class="nav-btn">Сканировать</button>
+                <button id="reports-btn" class="nav-btn">Отчеты</button>
+                <button id="logout-btn" class="nav-btn">Выход</button>
+            </nav>
+        </header>
+        
+        <main class="main-content">
+            <div class="inventory-list-container">
+                <div class="inventory-list-header">
+                    <h2>Детали инвентаризации</h2>
+                </div>
+                <section class="inventory-details">
+                    <h2>Информация об инвентаризации</h2>
+                
+                <div class="admin-section">
+                    <h3>Администратор</h3>
+                    <div class="admin-list">
+                        <div id="admin-members">
+                            <span id="admin-name" class="commission-member">Не назначен <button class="remove-btn" onclick="removeAdmin(this)">×</button></span>
+                        </div>
+                    <button id="add-admin-btn" class="btn btn-small">Назначить</button>
+                    
+                    <div id="admin-popup-list" class="hidden popup-list">
+                        <h4>Выберите администратора:</h4>
+                        <ul id="admin-options">
+                            <!-- Options will be populated by JavaScript -->
+                        </ul>
+                    </div>
+                </div>
+                </div>
+                
+                <div class="commission-section">
+                    <h3>Члены комиссии</h3>
+                    <div class="commission-list">
+                        <div id="commission-members">
+                            <!-- Commission members will be listed here -->
+                        </div>
+                    </div>
+                    <button id="add-commission-btn" class="btn btn-small">Добавить</button>
+                    
+                    <div id="commission-list" class="hidden popup-list">
+                        <h4>Выберите члена комиссии:</h4>
+                        <ul id="commission-options">
+                            <!-- Options will be populated by JavaScript -->
+                        </ul>
+                    </div>
+                
+                <div class="inventory-items-section">
+                    <h3>Элементы инвентаризации</h3>
+                    <div class="inventory-items-list">
+                        <div id="inventory-items">
+                            <!-- Inventory items will be listed here -->
+                        </div>
+                    </div>
+                    <button id="add-item-btn" class="btn btn-small" onclick="openAssetsForInventory()">Добавить</button>
+                    
+                    <div id="item-list" class="hidden popup-list">
+                        <h4>Выберите элемент:</h4>
+                        <ul id="item-options">
+                            <!-- Options will be populated by JavaScript -->
+                        </ul>
+                    </div>
+                </div>
+                
+                <div class="inventory-slots-section">
+                    <h3>Слоты инвентаризации</h3>
+                    <div class="inventory-slots-list">
+                        <div id="inventory-slots">
+                            <!-- Inventory slots will be listed here -->
+                        </div>
+                    </div>
+                    <button id="add-slot-btn" class="btn btn-small">Добавить слот</button>
+                    
+                    <div class="slot-list-container">
+                        <div id="slot-list" class="hidden popup-list modal-overlay">
+                            <div class="modal-content">
+                                <div class="modal-header">
+                                    <h3 class="slot-selection-title">Выбор даты</h3>
+                                    <button class="close-btn" id="close-slot-modal">&times;</button>
+                                </div>
+                                <div class="date-time-selection">
+                                    <h4 class="date-time-label">Выберите дату:</h4>
+                                    <input type="date" id="date-picker" class="date-input" title="Выберите дату" placeholder="Выберите дату">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+            <div class="save-changes-section">
+                <button id="save-changes-btn" class="btn btn-primary">Сохранить изменения</button>
+            </div>
+        </div>
+    </main>
+    
+    <footer class="app-footer">
+        <p>&copy; 2025 Система инвентаризации ИТ-оборудования</p>
+    </footer>
+    </div>
+    
+    <script>
+        function openAssetsForInventory() {
+            // Получаем ID инвентаризации из URL параметров
+            const urlParams = new URLSearchParams(window.location.search);
+            const inventoryId = urlParams.get('id');
+            
+            if (!inventoryId) {
+                if (typeof InventoryApp !== 'undefined' && InventoryApp.showNotification) {
+                    InventoryApp.showNotification('Ошибка: не указан ID инвентаризации', 'error');
+                } else {
+                    alert('Ошибка: не указан ID инвентаризации');
+                }
+                return;
+            }
+            
+            // Сохраняем текущий ID инвентаризации в sessionStorage
+            try {
+                sessionStorage.setItem('selectedInventoryId', inventoryId);
+                
+                // Переходим на страницу активов для инвентаризации
+                window.location.href = 'assets.html';
+            } catch (error) {
+                if (typeof InventoryApp !== 'undefined' && InventoryApp.showNotification) {
+                    InventoryApp.showNotification('Ошибка при сохранении данных в sessionStorage', 'error');
+                } else {
+                    alert('Ошибка при сохранении данных в sessionStorage');
+                }
+            }
+        }
+        
+        function goBack() {
+            window.history.back();
+        }
+        
+        // Функция для удаления элемента инвентаризации
+        function removeInventoryItem(button) {
+            if (!button || !button.parentElement) {
+                InventoryApp.showNotification('Ошибка: недопустимый элемент кнопки', 'error');
+                return;
+            }
+            
+            // Получаем ID ассета
+            const assetId = button.parentElement.textContent.split(' ×')[0].trim();
+            
+            if (!assetId) {
+                InventoryApp.showNotification('Ошибка: не удалось получить ID ассета', 'error');
+                return;
+            }
+            
+            // Получаем ID инвентаризации из URL параметров
+            const urlParams = new URLSearchParams(window.location.search);
+            const inventoryId = urlParams.get('id');
+            
+            if (!inventoryId) {
+                InventoryApp.showNotification('Ошибка: не указан ID инвентаризации', 'error');
+                return;
+            }
+            
+            const inventory = InventoryApp.mockInventories.find(inv => inv.id == inventoryId);
+            
+            if (inventory) {
+                // Удаляем ассет из инвентаризации
+                inventory.assets = inventory.assets.filter(id => id !== assetId);
+                
+                // Удаляем элемент из DOM
+                button.parentElement.remove();
+                
+                InventoryApp.showNotification('Элемент удален', 'success');
+                
+                // Сохраняем изменения в localStorage
+                InventoryApp.saveData();
+            } else {
+                InventoryApp.showNotification('Ошибка: инвентаризация не найдена', 'error');
+            }
+        }
+        
+        // Функция для удаления администратора
+        function removeAdmin(button) {
+            // Получаем ID инвентаризации из URL параметров
+            const urlParams = new URLSearchParams(window.location.search);
+            const inventoryId = urlParams.get('id');
+            
+            if (!inventoryId) {
+                InventoryApp.showNotification('Ошибка: не указан ID инвентаризации', 'error');
+                return;
+            }
+            
+            const inventory = InventoryApp.mockInventories.find(inv => inv.id == inventoryId);
+            
+            if (inventory) {
+                // Удаляем администратора из инвентаризации
+                inventory.administrator = '';
+                
+                // Обновляем отображение администратора
+                const adminNameElement = document.getElementById('admin-name');
+                if (adminNameElement) {
+                    adminNameElement.innerHTML = 'Не назначен <button class="remove-btn" onclick="removeAdmin(this)">×</button>';
+                } else {
+                    InventoryApp.showNotification('Ошибка: не найден элемент администратора', 'error');
+                    return;
+                }
+                
+                InventoryApp.showNotification('Администратор удален', 'success');
+            } else {
+                InventoryApp.showNotification('Ошибка: инвентаризация не найдена', 'error');
+            }
+            
+            // Сохраняем изменения в localStorage
+            InventoryApp.saveData();
+        }
+        
+        // Функция для удаления члена комиссии
+        function removeCommissionMember(button) {
+            if (!button || !button.parentElement) {
+                InventoryApp.showNotification('Ошибка: недопустимый элемент кнопки', 'error');
+                return;
+            }
+            
+            // Получаем имя члена комиссии
+            const memberName = button.parentElement.textContent.split(' ×')[0].trim();
+            
+            if (!memberName) {
+                InventoryApp.showNotification('Ошибка: не удалось получить имя члена комиссии', 'error');
+                return;
+            }
+            
+            // Получаем ID инвентаризации из URL параметров
+            const urlParams = new URLSearchParams(window.location.search);
+            const inventoryId = urlParams.get('id');
+            
+            if (!inventoryId) {
+                InventoryApp.showNotification('Ошибка: не указан ID инвентаризации', 'error');
+                return;
+            }
+            
+            const inventory = InventoryApp.mockInventories.find(inv => inv.id == inventoryId);
+            
+            if (inventory) {
+                // Удаляем члена комиссии из инвентаризации
+                inventory.commission = inventory.commission.filter(member => member !== memberName);
+                
+                // Удаляем элемент из DOM
+                button.parentElement.remove();
+                
+                InventoryApp.showNotification('Член комиссии удален', 'success');
+            } else {
+                InventoryApp.showNotification('Ошибка: инвентаризация не найдена', 'error');
+            }
+            
+            // Сохраняем изменения в localStorage
+            InventoryApp.saveData();
+        }
+        
+        // Функция для удаления слота инвентаризации
+        function removeInventorySlot(button, type, value) {
+            // Получаем ID инвентаризации из URL параметров
+            const urlParams = new URLSearchParams(window.location.search);
+            const inventoryId = urlParams.get('id');
+            
+            if (!inventoryId) {
+                InventoryApp.showNotification('Ошибка: не указан ID инвентаризации', 'error');
+                return;
+            }
+            
+            const inventory = InventoryApp.mockInventories.find(inv => inv.id == inventoryId);
+            
+            if (inventory) {
+                if (type === 'date') {
+                    // Если удаляется дата, удаляем все слоты с этой датой
+                    inventory.slots = inventory.slots.filter(slot =>
+                        !(typeof slot === 'object' && slot.date === value)
+                    );
+                    
+                    // Находим и удаляем контейнер для этой даты
+                    const dateContainer = document.querySelector(`.date-container[data-date="${value}"]`);
+                    if (dateContainer) {
+                        dateContainer.remove();
+                    } else {
+                        InventoryApp.showNotification('Ошибка: контейнер даты не найден', 'error');
+                        return;
+                    }
+                }
+            } else {
+                InventoryApp.showNotification('Ошибка: инвентаризация не найдена', 'error');
+                return;
+            }
+            
+            InventoryApp.showNotification('Слот инвентаризации удален', 'success');
+            
+            // Сохраняем изменения в localStorage
+            InventoryApp.saveData();
+        }
+    </script>
+    <script src="script.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Обработчики навигации
+            const inventoryListBtn = document.getElementById('inventory-list-btn');
+            const scanBtn = document.getElementById('scan-btn');
+            const reportsBtn = document.getElementById('reports-btn');
+            const logoutBtn = document.getElementById('logout-btn');
+            
+            if (inventoryListBtn) {
+                inventoryListBtn.addEventListener('click', function() {
+                    window.location.href = 'inventory_list.html';
+                });
+            }
+            
+            if (scanBtn) {
+                scanBtn.addEventListener('click', function() {
+                    window.location.href = 'scan.html';
+                });
+            }
+            
+            if (reportsBtn) {
+                reportsBtn.addEventListener('click', function() {
+                    window.location.href = 'reports.html';
+                });
+            }
+            
+            if (logoutBtn) {
+                logoutBtn.addEventListener('click', function() {
+                    InventoryApp.showNotification('Вы вышли из системы', 'success');
+                    setTimeout(() => {
+                        window.location.href = 'index.html';
+                    }, 1500);
+                });
+            }
+            
+            // Получаем ID инвентаризации из URL параметров
+            const urlParams = new URLSearchParams(window.location.search);
+            const inventoryId = urlParams.get('id');
+            
+            if (inventoryId) {
+                loadInventoryDetails(inventoryId);
+            }
+
+            // Обновляем данные при каждом отображении страницы
+            window.addEventListener('focus', function() {
+                const currentUrlParams = new URLSearchParams(window.location.search);
+                const currentInventoryId = currentUrlParams.get('id');
+                if (currentInventoryId) {
+                    loadInventoryDetails(currentInventoryId);
+                }
+            });
+
+            // Также обновляем при показе страницы (page show)
+            window.addEventListener('pageshow', function() {
+                const currentUrlParams = new URLSearchParams(window.location.search);
+                const currentInventoryId = currentUrlParams.get('id');
+                if (currentInventoryId) {
+                    loadInventoryDetails(currentInventoryId);
+                }
+            });
+
+            // Обновляем данные при каждом отображении страницы
+            window.addEventListener('focus', function() {
+                const currentUrlParams = new URLSearchParams(window.location.search);
+                const currentInventoryId = currentUrlParams.get('id');
+                if (currentInventoryId) {
+                    loadInventoryDetails(currentInventoryId);
+                }
+            });
+
+            // Также обновляем при показе страницы (page show)
+            window.addEventListener('pageshow', function() {
+                const currentUrlParams = new URLSearchParams(window.location.search);
+                const currentInventoryId = currentUrlParams.get('id');
+                if (currentInventoryId) {
+                    loadInventoryDetails(currentInventoryId);
+                }
+            });
+            
+            // Обработчики для кнопки "Назначить администратора"
+            const addAdminBtn = document.getElementById('add-admin-btn');
+            const adminPopupList = document.getElementById('admin-popup-list');
+            
+            addAdminBtn.addEventListener('click', function() {
+                loadAdminList();
+                adminPopupList.classList.toggle('hidden');
+            });
+            
+            // Закрытие списка администраторов при клике вне его
+            document.addEventListener('click', function(event) {
+                if (!adminPopupList.contains(event.target) && event.target !== addAdminBtn) {
+                    adminPopupList.classList.add('hidden');
+                }
+            });
+            
+            // Обработчики для кнопки "Добавить члена комиссии"
+            const addCommissionBtn = document.getElementById('add-commission-btn');
+            const commissionList = document.getElementById('commission-list');
+            
+            addCommissionBtn.addEventListener('click', function() {
+                loadCommissionList();
+                commissionList.classList.toggle('hidden');
+            });
+            
+            // Закрытие списка членов комиссии при клике вне его
+            document.addEventListener('click', function(event) {
+                if (!commissionList.contains(event.target) && event.target !== addCommissionBtn) {
+                    commissionList.classList.add('hidden');
+                }
+            });
+            
+            // Обработчики для кнопки "Добавить элемент"
+            const addItemBtn = document.getElementById('add-item-btn');
+            
+            // Обработчики для кнопки "Добавить слот"
+            const addSlotBtn = document.getElementById('add-slot-btn');
+            const slotList = document.getElementById('slot-list');
+            
+            // Обработчик для кнопки "Добавить слот"
+            if (addSlotBtn) {
+                addSlotBtn.addEventListener('click', function() {
+                    // Загружаем интерфейс выбора даты и показываем его
+                    loadSlotList();
+                    slotList.classList.remove('hidden');
+                });
+            }
+            
+            // Обработчик для кнопки закрытия модального окна
+            const closeSlotModalBtn = document.getElementById('close-slot-modal');
+            if (closeSlotModalBtn) {
+                closeSlotModalBtn.addEventListener('click', function() {
+                    slotList.classList.add('hidden');
+                });
+            }
+            
+            // Закрытие списка слотов при клике вне его
+            document.addEventListener('click', function(event) {
+                // Закрытие списка слотов при клике вне его
+                if (!slotList.contains(event.target) && event.target !== addSlotBtn) {
+                    slotList.classList.add('hidden');
+                }
+                
+                // Закрытие модального окна при клике на оверлей (вне содержимого)
+                if (slotList.classList.contains('modal-overlay') && event.target === slotList) {
+                    slotList.classList.add('hidden');
+                }
+            });
+            
+            // Обработчик для кнопки "Сохранить изменения"
+            const saveChangesBtn = document.getElementById('save-changes-btn');
+            if (saveChangesBtn) {
+                saveChangesBtn.addEventListener('click', function() {
+                    saveInventoryChanges();
+                });
+            }
+            function loadInventoryDetails(id) {
+                if (!id) {
+                    InventoryApp.showNotification('Ошибка: не указан ID инвентаризации', 'error');
+                    return;
+                }
+                
+                const inventory = InventoryApp.mockInventories.find(inv => inv.id == id);
+                
+                if (inventory) {
+                    // Устанавливаем имя администратора в новом формате
+                    const adminNameElement = document.getElementById('admin-name');
+                    if (!adminNameElement) {
+                        InventoryApp.showNotification('Ошибка: не найден элемент администратора', 'error');
+                        return;
+                    }
+                    
+                    if (inventory.administrator && inventory.administrator !== '' && inventory.administrator !== 'Не назначен') {
+                        adminNameElement.innerHTML = `${inventory.administrator} <button class="remove-btn" onclick="removeAdmin(this)">×</button>`;
+                    } else {
+                        adminNameElement.innerHTML = 'Не назначен <button class="remove-btn" onclick="removeAdmin(this)">×</button>';
+                    }
+                    
+                    // Загружаем членов комиссии
+                    const commissionList = document.getElementById('commission-members');
+                    if (!commissionList) {
+                        InventoryApp.showNotification('Ошибка: не найден контейнер членов комиссии', 'error');
+                        return;
+                    }
+                    
+                    commissionList.innerHTML = '';
+                    if (inventory.commission && Array.isArray(inventory.commission)) {
+                        inventory.commission.forEach(member => {
+                            const memberSpan = document.createElement('span');
+                            memberSpan.className = 'commission-member';
+                            memberSpan.innerHTML = `${member} <button class="remove-btn" onclick="removeCommissionMember(this)">×</button>`;
+                            commissionList.appendChild(memberSpan);
+                        });
+                    }
+                    
+                    // Загружаем элементы инвентаризации (ассеты)
+                    const itemsList = document.getElementById('inventory-items');
+                    if (!itemsList) {
+                        InventoryApp.showNotification('Ошибка: не найден контейнер элементов инвентаризации', 'error');
+                        return;
+                    }
+                    
+                    itemsList.innerHTML = '';
+                    
+                    // Показываем ID ассетов из массива assets
+                    if (inventory.assets && Array.isArray(inventory.assets)) {
+                        inventory.assets.forEach(assetId => {
+                            // Находим полную информацию об активе
+                            const asset = InventoryApp.mockAssets.find(a => a.id === assetId);
+                            
+                            const itemSpan = document.createElement('span');
+                            itemSpan.className = 'commission-member'; // Используем тот же класс для стилизации
+                            
+                            // Если нашли информацию об активе, добавляем её как всплывающую подсказку
+                            if (asset) {
+                                itemSpan.dataset.model = asset.model;
+                                itemSpan.dataset.type = asset.type;
+                                itemSpan.innerHTML = `${assetId} <button class="remove-btn" onclick="removeInventoryItem(this)">×</button>`;
+                                
+                                // Добавляем обработчики для показа/скрытия всплывающей подсказки
+                                itemSpan.addEventListener('mouseenter', function(e) {
+                                    showTooltip(e.target, `Модель: ${asset.model}\nТип: ${asset.type}`);
+                                });
+                                
+                                itemSpan.addEventListener('mouseleave', function() {
+                                    hideTooltip();
+                                });
+                            } else {
+                                // Если не нашли информацию, отображаем только ID
+                                itemSpan.innerHTML = `${assetId} <button class="remove-btn" onclick="removeInventoryItem(this)">×</button>`;
+                            }
+                            itemsList.appendChild(itemSpan);
+                        });
+                    }
+                    
+                    // Убедимся, что обработчики событий корректно установлены для всех элементов
+                    // После добавления всех элементов в DOM
+                    
+                    // Загружаем слоты инвентаризации
+                    const slotsList = document.getElementById('inventory-slots');
+                    if (!slotsList) {
+                        InventoryApp.showNotification('Ошибка: не найден контейнер слотов инвентаризации', 'error');
+                        return;
+                    }
+                    
+                    slotsList.innerHTML = '';
+                    
+                    // Отображаем слоты (только даты, без времени)
+                    if (inventory.slots && Array.isArray(inventory.slots)) {
+                        inventory.slots.forEach(slot => {
+                            if (typeof slot === 'object' && slot.date) {
+                                // Создаем контейнер для даты
+                                const dateContainer = document.createElement('div');
+                                dateContainer.className = 'date-container';
+                                dateContainer.setAttribute('data-date', slot.date);
+                                
+                                // Добавляем дату в облачке с крестом
+                                const dateSpan = document.createElement('span');
+                                dateSpan.className = 'commission-member';
+                                dateSpan.innerHTML = `${slot.date} <button class="remove-btn" onclick="removeInventorySlot(this, 'date', '${slot.date}')">×</button>`;
+                                dateContainer.appendChild(dateSpan);
+                                
+                                slotsList.appendChild(dateContainer);
+                            } else {
+                                // Обратная совместимость для старого формата слотов
+                                const slotSpan = document.createElement('span');
+                                slotSpan.className = 'commission-member';
+                                slotSpan.innerHTML = `${slot} <button class="remove-btn" onclick="removeInventorySlot(this)">×</button>`;
+                                slotsList.appendChild(slotSpan);
+                            }
+                        });
+                    }
+                } else {
+                    InventoryApp.showNotification('Инвентаризация не найдена', 'error');
+                }
+            }
+            
+            function loadAdminList() {
+                const adminOptions = document.getElementById('admin-options');
+                
+                if (!adminOptions) {
+                    InventoryApp.showNotification('Ошибка: не найден контейнер выбора администратора', 'error');
+                    return;
+                }
+                
+                adminOptions.innerHTML = '';
+                
+                // Получаем текущего администратора, чтобы не показывать его в списке выбора
+                const adminNameElement = document.getElementById('admin-name');
+                
+                if (!adminNameElement) {
+                    InventoryApp.showNotification('Ошибка: не найден элемент администратора', 'error');
+                    return;
+                }
+                
+                const currentAdminText = adminNameElement.textContent.split(' ×')[0].trim(); // Убираем символ × и пробелы
+                
+                if (!InventoryApp.mockAdmins || !Array.isArray(InventoryApp.mockAdmins)) {
+                    InventoryApp.showNotification('Ошибка: список администраторов недоступен', 'error');
+                    return;
+                }
+                
+                InventoryApp.mockAdmins.forEach(admin => {
+                    // Пропускаем текущего администратора
+                    if (admin === currentAdminText) {
+                        return;
+                    }
+                    
+                    const li = document.createElement('li');
+                    li.textContent = admin;
+                    li.addEventListener('click', function() {
+                        // Обновляем отображение администратора
+                        if (adminNameElement) {
+                            adminNameElement.innerHTML = `${admin} <button class="remove-btn" onclick="removeAdmin(this)">×</button>`;
+                        }
+                        
+                        if (inventoryId) {
+                            const inventory = InventoryApp.mockInventories.find(inv => inv.id == inventoryId);
+                            
+                            if (inventory) {
+                                // Обновляем администратора в инвентаризации
+                                inventory.administrator = admin;
+                            } else {
+                                InventoryApp.showNotification('Ошибка: инвентаризация не найдена', 'error');
+                            }
+                        }
+                        
+                        const adminPopupList = document.getElementById('admin-popup-list');
+                        if (adminPopupList) {
+                            adminPopupList.classList.add('hidden');
+                        }
+                        
+                        InventoryApp.showNotification('Администратор назначен', 'success');
+                    });
+                    adminOptions.appendChild(li);
+                });
+            }
+            
+            function loadCommissionList() {
+                const commissionOptions = document.getElementById('commission-options');
+                
+                if (!commissionOptions) {
+                    InventoryApp.showNotification('Ошибка: не найден контейнер выбора членов комиссии', 'error');
+                    return;
+                }
+                
+                commissionOptions.innerHTML = '';
+                
+                const commissionMembersContainer = document.getElementById('commission-members');
+                
+                if (!commissionMembersContainer) {
+                    InventoryApp.showNotification('Ошибка: не найден контейнер членов комиссии', 'error');
+                    return;
+                }
+                
+                // Фильтруем, чтобы не добавлять уже существующих членов комиссии
+                const currentMembers = Array.from(commissionMembersContainer.children).map(li => li.textContent);
+                
+                if (!InventoryApp.mockCommissionMembers || !Array.isArray(InventoryApp.mockCommissionMembers)) {
+                    InventoryApp.showNotification('Ошибка: список членов комиссии недоступен', 'error');
+                    return;
+                }
+                
+                const availableMembers = InventoryApp.mockCommissionMembers.filter(member => !currentMembers.includes(member));
+                
+                if (availableMembers.length === 0) {
+                    const noMembersMessage = document.createElement('li');
+                    noMembersMessage.textContent = 'Нет доступных членов комиссии для добавления';
+                    noMembersMessage.style.textAlign = 'center';
+                    noMembersMessage.style.color = '#99';
+                    noMembersMessage.style.fontStyle = 'italic';
+                    commissionOptions.appendChild(noMembersMessage);
+                    return;
+                }
+                
+                availableMembers.forEach(member => {
+                    const li = document.createElement('li');
+                    li.textContent = member;
+                    li.addEventListener('click', function() {
+                        const commissionList = document.getElementById('commission-members');
+                        if (!commissionList) {
+                            InventoryApp.showNotification('Ошибка: не найден контейнер членов комиссии', 'error');
+                            return;
+                        }
+                        
+                        const memberSpan = document.createElement('span');
+                        memberSpan.className = 'commission-member';
+                        memberSpan.innerHTML = `${member} <button class="remove-btn" onclick="removeCommissionMember(this)">×</button>`;
+                        commissionList.appendChild(memberSpan);
+                        
+                        const commissionListElement = document.getElementById('commission-list');
+                        if (commissionListElement) {
+                            commissionListElement.classList.add('hidden');
+                        }
+                        
+                        InventoryApp.showNotification('Член комиссии добавлен', 'success');
+                    });
+                    commissionOptions.appendChild(li);
+                });
+            }
+            
+            // Функция для загрузки доступной даты
+            function loadSlotList() {
+                // Получаем элемент для работы с календарем
+                const datePicker = document.getElementById('date-picker');
+                
+                if (!datePicker) {
+                    InventoryApp.showNotification('Ошибка: не найден элемент выбора даты', 'error');
+                    return;
+                }
+                
+                // Устанавливаем минимальную дату на сегодня
+                const today = new Date().toISOString().split('T')[0];
+                datePicker.min = today;
+                
+                // Обработчик изменения даты
+                datePicker.onchange = function() {
+                    // Добавляем выбранную дату в инвентаризацию
+                    const selectedDate = datePicker.value;
+                    
+                    if (!selectedDate) {
+                        InventoryApp.showNotification('Ошибка: не выбрана дата', 'error');
+                        return;
+                    }
+                    
+                    if (inventoryId) {
+                        const inventory = InventoryApp.mockInventories.find(inv => inv.id == inventoryId);
+                        
+                        if (inventory) {
+                            // Проверяем, нет ли уже такой даты в инвентаризации
+                            const existingSlotIndex = inventory.slots.findIndex(slot =>
+                                typeof slot === 'object' && slot.date === selectedDate
+                            );
+                            
+                            if (existingSlotIndex === -1) {
+                                // Добавляем слот в инвентаризацию (только дата, без времени)
+                                const newSlotId = 'slot' + (Date.now() + Math.random()).toString(36).substr(2, 9);
+                                inventory.slots.push({id: newSlotId, date: selectedDate});
+                                
+                                // Обновляем отображение слотов
+                                const slotsList = document.getElementById('inventory-slots');
+                                
+                                if (slotsList) {
+                                    // Создаем контейнер для даты
+                                    const dateContainer = document.createElement('div');
+                                    dateContainer.className = 'date-container';
+                                    dateContainer.setAttribute('data-date', selectedDate);
+                                    
+                                    // Добавляем дату в облачке с крестом
+                                    const dateSpan = document.createElement('span');
+                                    dateSpan.className = 'commission-member';
+                                    dateSpan.innerHTML = `${selectedDate} <button class="remove-btn" onclick="removeInventorySlot(this, 'date', '${selectedDate}')">×</button>`;
+                                    dateContainer.appendChild(dateSpan);
+                                    
+                                    slotsList.appendChild(dateContainer);
+                                }
+                                
+                                InventoryApp.showNotification('Дата добавлена', 'success');
+                                
+                                // Очищаем поле выбора даты
+                                datePicker.value = '';
+                                
+                                // Закрываем модальное окно
+                                const slotList = document.getElementById('slot-list');
+                                if (slotList) {
+                                    slotList.classList.add('hidden');
+                                }
+                            } else {
+                                InventoryApp.showNotification('Дата уже добавлена', 'warning');
+                            }
+                        } else {
+                            InventoryApp.showNotification('Ошибка: инвентаризация не найдена', 'error');
+                        }
+                    }
+                };
+            }
+            
+            
+            
+            // Функция для сохранения изменений
+            function saveInventoryChanges() {
+                if (!inventoryId) {
+                    InventoryApp.showNotification('Ошибка: не указан ID инвентаризации', 'error');
+                    return;
+                }
+                
+                const inventory = InventoryApp.mockInventories.find(inv => inv.id == inventoryId);
+                
+                if (inventory) {
+                    // Обновляем информацию об администраторе
+                    const adminNameElement = document.getElementById('admin-name');
+                    if (!adminNameElement) {
+                        InventoryApp.showNotification('Ошибка: не найден элемент администратора', 'error');
+                        return;
+                    }
+                    
+                    const currentAdminText = adminNameElement.textContent.split(' ×')[0].trim();
+                    inventory.administrator = currentAdminText !== 'Не назначен' ? currentAdminText : '';
+                    
+                    // Обновляем членов комиссии
+                    const commissionMembersContainer = document.getElementById('commission-members');
+                    if (!commissionMembersContainer) {
+                        InventoryApp.showNotification('Ошибка: не найден контейнер членов комиссии', 'error');
+                        return;
+                    }
+                    
+                    const commissionMembers = Array.from(commissionMembersContainer.children)
+                        .map(span => span.textContent.split(' ×')[0].trim());
+                    inventory.commission = commissionMembers;
+                    
+                    // Обновляем ассеты
+                    const inventoryItemsContainer = document.getElementById('inventory-items');
+                    if (!inventoryItemsContainer) {
+                        InventoryApp.showNotification('Ошибка: не найден контейнер элементов инвентаризации', 'error');
+                        return;
+                    }
+                    
+                    const inventoryItems = Array.from(inventoryItemsContainer.children)
+                        .map(span => span.textContent.split(' ×')[0].trim());
+                    inventory.assets = inventoryItems;
+                    
+                    // Обновляем слоты инвентаризации
+                    const dateContainers = document.querySelectorAll('.date-container');
+                    const updatedSlots = [];
+                    
+                    dateContainers.forEach(container => {
+                        const date = container.getAttribute('data-date');
+                        if (date) {
+                            updatedSlots.push({id: 'slot' + (Date.now() + Math.random()).toString(36).substr(2, 9), date: date});
+                        }
+                    });
+                    
+                    inventory.slots = updatedSlots;
+                    InventoryApp.showNotification('Изменения сохранены', 'success');
+                    
+                    // Сохраняем изменения в localStorage
+                    InventoryApp.saveData();
+                } else {
+                    InventoryApp.showNotification('Ошибка: инвентаризация не найдена', 'error');
+                }
+            }
+            
+            
+        });
+        
+        // Функция для показа всплывающей подсказки
+        function showTooltip(element, text) {
+            // Удаляем предыдущую подсказку, если она существует
+            hideTooltip();
+            
+            // Создаем элемент подсказки
+            const tooltip = document.createElement('div');
+            tooltip.className = 'asset-tooltip';
+            tooltip.textContent = text;
+            tooltip.style.cssText = `
+                position: absolute;
+                background: rgba(0, 0, 0, 0.8);
+                color: white;
+                padding: 8px 12px;
+                border-radius: 4px;
+                font-size: 12px;
+                z-index: 1000;
+                pointer-events: none;
+                white-space: pre;
+                max-width: 200px;
+                word-wrap: break-word;
+            `;
+            
+            // Позиционируем подсказку рядом с элементом
+            const rect = element.getBoundingClientRect();
+            tooltip.style.left = rect.left + 'px';
+            tooltip.style.top = (rect.top - 30) + 'px';
+            
+            document.body.appendChild(tooltip);
+        }
+        
+        // Функция для скрытия всплывающей подсказки
+        function hideTooltip() {
+            const existingTooltip = document.querySelector('.asset-tooltip');
+            if (existingTooltip) {
+                existingTooltip.remove();
+            }
+        }
+        
+        // Обработчик для отслеживания перемещения мыши и скрытия подсказки при необходимости
+        document.addEventListener('mousemove', function(e) {
+            const existingTooltip = document.querySelector('.asset-tooltip');
+            if (existingTooltip) {
+                // Проверяем, находится ли курсор над элементом, для которого показана подсказка
+                const targetElement = document.elementFromPoint(e.clientX, e.clientY);
+                if (targetElement && !targetElement.classList.contains('commission-member') &&
+                    !targetElement.closest('.commission-member')) {
+                    hideTooltip();
+                }
+            }
+        });
+    </script>
+  
+   </body>
+</html>

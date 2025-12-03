@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Детали актива - Инвентаризация ИТ-оборудования</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="app-container">
+        <header class="app-header">
+            <div class="logo-container">
+                <button class="back-btn" onclick="goBack()">&larr;</button>
+                <img src="logo.png" alt="Логотип компании" class="logo">
+            </div>
+            <h1>Детали актива</h1>
+            <nav class="main-nav">
+                <button id="assets-btn" class="nav-btn">Активы</button>
+                <button id="logout-btn" class="nav-btn">Выход</button>
+            </nav>
+        </header>
+        
+        <main class="main-content">
+            <div class="asset-detail-container">
+                <div class="asset-detail-header">
+                    <h2>Информация об активе</h2>
+                </div>
+                <button id="scan-asset-btn" class="btn">Сканировать этот актив</button>
+                
+                <div class="asset-detail-info">
+                    <div class="asset-detail-field">
+                        <span class="asset-detail-label">Фото</span>
+                        <div class="asset-photo">
+                            <img id="asset-photo" src="" alt="Фото актива" style="max-width: 200px; max-height: 200px; display: none;">
+                            <div class="photo-upload-area">
+                                <input type="file" id="photo-upload" accept="image/*" style="display: none;">
+                                <button type="button" id="upload-photo-btn" class="btn secondary-btn">Загрузить фото</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="asset-detail-field">
+                        <span class="asset-detail-label">Уникальный ID актива</span>
+                        <span class="asset-detail-value" id="asset-id">Загрузка...</span>
+                    </div>
+                    <div class="asset-detail-field">
+                        <span class="asset-detail-label">Тип оборудования</span>
+                        <span class="asset-detail-value" id="asset-type">Загрузка...</span>
+                    </div>
+                    <div class="asset-detail-field">
+                        <span class="asset-detail-label">Модель</span>
+                        <span class="asset-detail-value" id="asset-model">Загрузка...</span>
+                    </div>
+                    <div class="asset-detail-field">
+                        <span class="asset-detail-label">Производитель</span>
+                        <span class="asset-detail-value" id="asset-manufacturer">Загрузка...</span>
+                    </div>
+                    <div class="asset-detail-field">
+                        <span class="asset-detail-label">Серийный номер</span>
+                        <span class="asset-detail-value" id="asset-serial">Загрузка...</span>
+                    </div>
+                    <div class="asset-detail-field">
+                        <span class="asset-detail-label">Местоположение</span>
+                        <span class="asset-detail-value" id="asset-location">Загрузка...</span>
+                    </div>
+                    <div class="asset-detail-field">
+                        <span class="asset-detail-label">Текущий МОЛ</span>
+                        <span class="asset-detail-value" id="asset-owner">Загрузка...</span>
+                    </div>
+                    <div class="asset-detail-field">
+                        <span class="asset-detail-label">Статус</span>
+                        <span class="asset-detail-value" id="asset-status">Загрузка...</span>
+                    </div>
+                    <div class="asset-detail-field">
+                        <span class="asset-detail-label">Скан QR</span>
+                        <a href="scan.html" id="qr-scan-link" class="qr-scan-link">Перейти к сканированию</a>
+                    </div>
+                </div>
+                
+                <div class="inventory-form">
+                    <h3>Результаты инвентаризации</h3>
+                    <form id="inventory-form">
+                        <div class="form-row">
+                            <label>Статус инвентаризации:</label>
+                            <div class="radio-group">
+                                <label class="radio-option">
+                                    <input type="radio" name="inventory-status" value="completed" required>
+                                    <span>Пройдена</span>
+                                </label>
+                                <label class="radio-option">
+                                    <input type="radio" name="inventory-status" value="not-completed">
+                                    <span>Не пройдена</span>
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <div class="comment-section">
+                            <label for="comment">Комментарии:</label>
+                            <textarea id="comment" name="comment" placeholder="Введите комментарии к инвентаризации (например, 'Требует ремонта', 'Перемещен в другой филиал')"></textarea>
+                        </div>
+                        
+                        <button type="submit" class="btn">Сохранить результаты</button>
+                    </form>
+                </div>
+            </div>
+        </main>
+        
+        <footer class="app-footer">
+            <p>&copy; 2025 Система инвентаризации ИТ-оборудования</p>
+        </footer>
+    </div>
+    
+    <script src="script.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const assetIdElement = document.getElementById('asset-id');
+            const assetTypeElement = document.getElementById('asset-type');
+            const assetModelElement = document.getElementById('asset-model');
+            const assetManufacturerElement = document.getElementById('asset-manufacturer');
+            const assetSerialElement = document.getElementById('asset-serial');
+            const assetLocationElement = document.getElementById('asset-location');
+            const assetOwnerElement = document.getElementById('asset-owner');
+            const assetStatusElement = document.getElementById('asset-status');
+            const inventoryForm = document.getElementById('inventory-form');
+            const assetsBtn = document.getElementById('assets-btn');
+            const logoutBtn = document.getElementById('logout-btn');
+            const scanAssetBtn = document.getElementById('scan-asset-btn');
+            
+            // Получаем ID актива из URL параметров
+            const urlParams = new URLSearchParams(window.location.search);
+            const assetId = urlParams.get('id');
+            
+            // Функция для загрузки данных актива
+            function loadAssetDetails(id) {
+                if (InventoryApp && InventoryApp.mockAssets) {
+                    const asset = InventoryApp.mockAssets.find(a => a.id === id);
+                    
+                    if (asset) {
+                        assetIdElement.textContent = asset.id;
+                        assetTypeElement.textContent = asset.type;
+                        assetModelElement.textContent = asset.model;
+                        assetManufacturerElement.textContent = asset.manufacturer;
+                        assetSerialElement.textContent = asset.serialNumber;
+                        assetLocationElement.textContent = asset.location;
+                        assetOwnerElement.textContent = asset.currentOwner;
+                        
+                        // Отображаем фото актива, если оно есть
+                        const assetPhotoElement = document.getElementById('asset-photo');
+                        if (asset.photo && assetPhotoElement) {
+                            assetPhotoElement.src = asset.photo;
+                            assetPhotoElement.style.display = 'block';
+                        } else if (assetPhotoElement) {
+                            assetPhotoElement.style.display = 'none';
+                        }
+                        
+                        // Отображаем статус в читаемом формате
+                        let statusText = '';
+                        switch(asset.status) {
+                            case 'inventory':
+                                statusText = 'На инвентаризации';
+                                break;
+                            case 'completed':
+                                statusText = 'Завершено';
+                                break;
+                            case 'pending':
+                                statusText = 'Ожидает';
+                                break;
+                            default:
+                                statusText = 'Неизвестно';
+                        }
+                        assetStatusElement.textContent = statusText;
+                    } else {
+                        InventoryApp.showNotification('Актив не найден', 'error');
+                        setTimeout(() => {
+                            window.location.href = 'assets.html';
+                        }, 1500);
+                    }
+                }
+            }
+            
+            // Загружаем данные актива при загрузке страницы
+            if (assetId) {
+                loadAssetDetails(assetId);
+            } else {
+                InventoryApp.showNotification('Не указан ID актива', 'error');
+                setTimeout(() => {
+                    window.location.href = 'assets.html';
+                }, 1500);
+            }
+            
+            // Обработчик формы инвентаризации
+            if (inventoryForm) {
+                inventoryForm.addEventListener('submit', function(e) {
+                    e.preventDefault();
+                    
+                    const status = document.querySelector('input[name="inventory-status"]:checked').value;
+                    const comment = document.getElementById('comment').value;
+                    const assetPhotoElement = document.getElementById('asset-photo');
+                    let photoData = '';
+                    if (assetPhotoElement && assetPhotoElement.src && assetPhotoElement.style.display !== 'none') {
+                        photoData = assetPhotoElement.src;
+                    }
+                    
+                    // Валидация: проверяем, что статус отмечен
+                    if (!status) {
+                        InventoryApp.showNotification('Пожалуйста, отметьте статус инвентаризации', 'error');
+                        return;
+                    }
+                    
+                    // Сохраняем фото в моковые данные при отправке формы
+                    if (InventoryApp && assetId) {
+                        InventoryApp.updateAssetPhoto(assetId, photoData);
+                    }
+                    
+                    // Здесь должна быть отправка данных в учетную систему
+                    let statusText = status === 'completed' ? 'пройдена' : 'не пройдена';
+                    const photoStatus = photoData ? 'с фото' : 'без фото';
+                    InventoryApp.showNotification(`Инвентаризация ${statusText} ${photoStatus}. Комментарий: ${comment || 'без комментариев'}`, 'success');
+                });
+            }
+            
+            // Обработчик загрузки фото актива
+            const photoUpload = document.getElementById('photo-upload');
+            const uploadPhotoBtn = document.getElementById('upload-photo-btn');
+            const assetPhoto = document.getElementById('asset-photo');
+            
+            if (uploadPhotoBtn) {
+                uploadPhotoBtn.addEventListener('click', function() {
+                    photoUpload.click();
+                });
+            }
+            
+            if (photoUpload) {
+                photoUpload.addEventListener('change', function(e) {
+                    const file = e.target.files[0];
+                    if (file) {
+                        if (file.type.startsWith('image/')) {
+                            const reader = new FileReader();
+                            reader.onload = function(e) {
+                                assetPhoto.src = e.target.result;
+                                assetPhoto.style.display = 'block';
+                                
+                                // Сохраняем фото в моковые данные
+                                if (InventoryApp && assetId) {
+                                    const success = InventoryApp.updateAssetPhoto(assetId, e.target.result);
+                                    if (success) {
+                                        InventoryApp.showNotification('Фото загружено и сохранено', 'success');
+                                    } else {
+                                        InventoryApp.showNotification('Фото загружено', 'success');
+                                    }
+                                } else {
+                                    InventoryApp.showNotification('Фото загружено', 'success');
+                                }
+                            }
+                            reader.readAsDataURL(file);
+                        } else {
+                            InventoryApp.showNotification('Пожалуйста, выберите файл изображения', 'error');
+                        }
+                    }
+                });
+            }
+            
+            // Обработчик сканирования этого актива
+            if (scanAssetBtn) {
+                scanAssetBtn.addEventListener('click', function() {
+                    // В реальном приложении здесь будет запуск камеры для сканирования QR-кода
+                    // Для демонстрации просто показываем уведомление
+                    InventoryApp.showNotification(`Сканирование актива ${assetId} запущено`, 'success');
+                });
+            }
+            
+            // Обработчик для ссылки сканирования QR
+            const qrScanLink = document.getElementById('qr-scan-link');
+            if (qrScanLink && assetId) {
+                qrScanLink.href = `scan.html?assetId=${assetId}`;
+            }
+            
+            // Обработчики навигации
+            if (assetsBtn) {
+                assetsBtn.addEventListener('click', function() {
+                    window.location.href = 'assets.html';
+                });
+            }
+            
+            if (logoutBtn) {
+                logoutBtn.addEventListener('click', function() {
+                    InventoryApp.showNotification('Вы вышли из системы', 'success');
+                    setTimeout(() => {
+                        window.location.href = 'index.html';
+                    }, 1500);
+                });
+            }
+        });
+    </script>
+    <script>
+        function goBack() {
+            window.history.back();
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Список активов - Инвентаризация ИТ-оборудования</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="app-container">
+        <header class="app-header">
+            <div class="logo-container">
+                <button class="back-btn" onclick="goBack()">&larr;</button>
+                <img src="logo.png" alt="Логотип компании" class="logo">
+            </div>
+            <h1>Инвентаризация ИТ-оборудования</h1>
+            <nav class="main-nav">
+                <button id="inventory-list-btn" class="nav-btn">Список инвентаризаций</button>
+                <button id="scan-btn" class="nav-btn">Сканировать</button>
+                <button id="reports-btn" class="nav-btn">Отчеты</button>
+                <button id="logout-btn" class="nav-btn">Выход</button>
+            </nav>
+        </header>
+        
+        <main class="main-content">
+            <div class="assets-container">
+                <div class="assets-header">
+                    <h2>Активы для инвентаризации</h2>
+                </div>
+                
+                <div class="controls-container">
+                    <div class="filters">
+                        <label for="status-filter" class="visually-hidden">Фильтр по статусу</label>
+                        <select id="status-filter" title="Фильтр по статусу">
+                            <option value="all">Все статусы</option>
+                            <option value="inventory">На инвентаризации</option>
+                            <option value="completed">Завершено</option>
+                            <option value="pending">Ожидает</option>
+                        </select>
+                    </div>
+                    
+                    <div class="view-toggle">
+                        <label for="view-mode" class="visually-hidden">Режим просмотра</label>
+                        <select id="view-mode" title="Режим просмотра">
+                            <option value="cards">Карточки</option>
+                            <option value="table">Таблица</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="asset-list" id="asset-list">
+                    <!-- Активы будут загружены динамически -->
+                </div>
+                
+                <div class="actions-container">
+                    <!-- Кнопка "Добавить выбранные" будет отображаться только при запуске из контекста добавления в инвентаризацию -->
+                    <button id="add-selected-btn" class="btn btn-primary"
+                        style="display:none;"
+                        onclick="addToInventory()">
+                        Добавить выбранные
+                    </button>
+                </div>
+            </div>
+        </main>
+        
+        <footer class="app-footer">
+            <p>&copy; 2025 Система инвентаризации ИТ-оборудования</p>
+        </footer>
+    </div>
+    
+    <script src="script.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const assetList = document.getElementById('asset-list');
+            const statusFilter = document.getElementById('status-filter');
+            const inventoryListBtn = document.getElementById('inventory-list-btn');
+            const scanBtn = document.getElementById('scan-btn');
+            const reportsBtn = document.getElementById('reports-btn');
+            const logoutBtn = document.getElementById('logout-btn');
+            const addSelectedBtn = document.getElementById('add-selected-btn');
+            
+            // Функция для отображения активов
+            function renderAssets(assets) {
+                assetList.innerHTML = '';
+                
+                if (assets.length === 0) {
+                    assetList.innerHTML = '<p class="no-assets">Нет активов для отображения</p>';
+                    return;
+                }
+                
+                assets.forEach(asset => {
+                    const assetCard = document.createElement('div');
+                    assetCard.className = 'asset-card';
+                    
+                    // Определяем класс статуса
+                    let statusClass = '';
+                    let statusText = '';
+                    switch(asset.status) {
+                        case 'inventory':
+                            statusClass = 'status-inventory';
+                            statusText = 'На инвентаризации';
+                            break;
+                        case 'completed':
+                            statusClass = 'status-completed';
+                            statusText = 'Завершено';
+                            break;
+                        case 'pending':
+                            statusClass = 'status-pending';
+                            statusText = 'Ожидает';
+                            break;
+                        default:
+                            statusClass = 'status-pending';
+                            statusText = 'Неизвестно';
+                    }
+                    
+                    // Проверяем, есть ли ID инвентаризации в sessionStorage
+                    const selectedInventoryId = sessionStorage.getItem('selectedInventoryId');
+                    const showCheckbox = selectedInventoryId ? true : false;
+                    
+                    assetCard.innerHTML = `
+                        <div class="asset-info">
+                            <div class="asset-id">
+                                ${showCheckbox ? `<input type="checkbox" class="asset-checkbox" value="${asset.id}">` : ''}
+                                ID: ${asset.id}
+                            </div>
+                            <div class="asset-type">${asset.type}</div>
+                            <div class="asset-details">
+                                <div><strong>Модель:</strong> ${asset.model}</div>
+                                <div><strong>Производитель:</strong> ${asset.manufacturer}</div>
+                                <div><strong>Серийный номер:</strong> ${asset.serialNumber}</div>
+                                <div><strong>Местоположение:</strong> ${asset.location}</div>
+                                <div><strong>МОЛ:</strong> ${asset.currentOwner}</div>
+                            </div>
+                            <div class="asset-status">
+                                <div class="status-container">
+                                    <span>
+                                        <span class="status-indicator ${statusClass}"></span>
+                                        ${statusText}
+                                    </span>
+                                </div>
+                                <button class="btn" onclick="window.location.href='asset-detail.html?id=${asset.id}'">Детали</button>
+                            </div>
+                        </div>
+                    `;
+                    
+                    assetList.appendChild(assetCard);
+                });
+                
+                // Проверяем, есть ли ID инвентаризации в sessionStorage
+                const selectedInventoryId = sessionStorage.getItem('selectedInventoryId');
+                const showCheckbox = selectedInventoryId ? true : false;
+                
+                // Добавляем обработчики для чекбоксов только если они отображаются
+                if (showCheckbox) {
+                    addCheckboxEventListeners();
+                }
+            }
+            
+            // Загружаем активы при загрузке страницы
+            if (InventoryApp && InventoryApp.mockAssets) {
+                const viewModeSelect = document.getElementById('view-mode');
+                const currentViewMode = viewModeSelect ? viewModeSelect.value : 'cards';
+                
+                if (currentViewMode === 'table') {
+                    renderAssetsAsTable(InventoryApp.mockAssets);
+                } else {
+                    renderAssets(InventoryApp.mockAssets);
+                }
+            }
+            
+            // Обработчик фильтрации по статусу
+            if (statusFilter) {
+                statusFilter.addEventListener('change', function() {
+                    const filterValue = statusFilter.value;
+                    let filteredAssets = InventoryApp.mockAssets;
+                    
+                    if (filterValue !== 'all') {
+                        filteredAssets = InventoryApp.mockAssets.filter(asset => asset.status === filterValue);
+                    }
+                    
+                    // Определяем текущий режим отображения и вызываем соответствующую функцию
+                    const viewModeSelect = document.getElementById('view-mode');
+                    const currentViewMode = viewModeSelect ? viewModeSelect.value : 'cards';
+                    
+                    if (currentViewMode === 'table') {
+                        renderAssetsAsTable(filteredAssets);
+                    } else {
+                        renderAssets(filteredAssets);
+                    }
+                });
+            }
+            
+            // Обработчики навигации
+            if (inventoryListBtn) {
+                inventoryListBtn.addEventListener('click', function() {
+                    window.location.href = 'inventory_list.html';
+                });
+            }
+            
+            if (scanBtn) {
+                scanBtn.addEventListener('click', function() {
+                    window.location.href = 'scan.html';
+                });
+            }
+            
+            if (reportsBtn) {
+                reportsBtn.addEventListener('click', function() {
+                    window.location.href = 'reports.html';
+                });
+            }
+            
+            if (logoutBtn) {
+                logoutBtn.addEventListener('click', function() {
+                    InventoryApp.showNotification('Вы вышли из системы', 'success');
+                    setTimeout(() => {
+                        window.location.href = 'index.html';
+                    }, 1500);
+                });
+            }
+            
+            // Обработчик для кнопки "Добавить выбранные"
+            if (addSelectedBtn) {
+                addSelectedBtn.addEventListener('click', function() {
+                    addToInventory();
+                });
+            }
+        });
+        
+        // Обработчик переключения режима просмотра
+        const viewModeSelect = document.getElementById('view-mode');
+        if (viewModeSelect) {
+            viewModeSelect.addEventListener('change', function() {
+                const viewMode = viewModeSelect.value;
+                const assetList = document.getElementById('asset-list');
+                
+                if (viewMode === 'table') {
+                    assetList.classList.add('table-view');
+                    assetList.classList.remove('card-view');
+                    renderAssetsAsTable(InventoryApp.mockAssets);
+                } else {
+                    assetList.classList.add('card-view');
+                    assetList.classList.remove('table-view');
+                    renderAssets(InventoryApp.mockAssets);
+                }
+            });
+        }
+        
+        // Функция для отображения активов в виде таблицы
+        function renderAssetsAsTable(assets) {
+            const assetList = document.getElementById('asset-list');
+            assetList.innerHTML = '';
+            
+            if (assets.length === 0) {
+                assetList.innerHTML = '<p class="no-assets">Нет активов для отображения</p>';
+                return;
+            }
+            
+            const table = document.createElement('table');
+            table.className = 'assets-table';
+            
+            // Заголовки таблицы
+            const tableHeader = document.createElement('thead');
+            tableHeader.innerHTML = `
+                <tr>
+                    <th></th>
+                    <th>ID</th>
+                    <th>Тип</th>
+                    <th>Модель</th>
+                    <th>Производитель</th>
+                    <th>Серийный номер</th>
+                    <th>Местоположение</th>
+                    <th>МОЛ</th>
+                    <th>Статус</th>
+                    <th>Действия</th>
+                </tr>
+            `;
+            table.appendChild(tableHeader);
+            
+            // Тело таблицы
+            const tableBody = document.createElement('tbody');
+            assets.forEach(asset => {
+                // Определяем класс статуса
+                let statusClass = '';
+                let statusText = '';
+                switch(asset.status) {
+                    case 'inventory':
+                        statusClass = 'status-inventory';
+                        statusText = 'На инвентаризации';
+                        break;
+                    case 'completed':
+                        statusClass = 'status-completed';
+                        statusText = 'Завершено';
+                        break;
+                    case 'pending':
+                        statusClass = 'status-pending';
+                        statusText = 'Ожидает';
+                        break;
+                    default:
+                        statusClass = 'status-pending';
+                        statusText = 'Неизвестно';
+                }
+                
+                // Проверяем, есть ли ID инвентаризации в sessionStorage
+                const selectedInventoryId = sessionStorage.getItem('selectedInventoryId');
+                const showCheckbox = selectedInventoryId ? true : false;
+                
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${showCheckbox ? `<input type="checkbox" class="asset-checkbox" value="${asset.id}">` : ''}</td>
+                    <td>${asset.id}</td>
+                    <td>${asset.type}</td>
+                    <td>${asset.model}</td>
+                    <td>${asset.manufacturer}</td>
+                    <td>${asset.serialNumber}</td>
+                    <td>${asset.location}</td>
+                    <td>${asset.currentOwner}</td>
+                    <td>
+                        <span class="status-indicator ${statusClass}"></span>
+                        ${statusText}
+                    </td>
+                    <td>
+                        <button class="btn" onclick="window.location.href='asset-detail.html?id=${asset.id}'">Детали</button>
+                    </td>
+                `;
+                tableBody.appendChild(row);
+            });
+            table.appendChild(tableBody);
+            
+            assetList.appendChild(table);
+            
+            // Проверяем, есть ли ID инвентаризации в sessionStorage
+            const selectedInventoryId = sessionStorage.getItem('selectedInventoryId');
+            const showCheckbox = selectedInventoryId ? true : false;
+            
+            // Добавляем обработчики для чекбоксов только если они отображаются
+            if (showCheckbox) {
+                addCheckboxEventListeners();
+            }
+        }
+        
+        // Обновляем функцию renderAssets, чтобы она добавляла класс card-view
+        function renderAssets(assets) {
+            const assetList = document.getElementById('asset-list');
+            assetList.classList.add('card-view');
+            assetList.classList.remove('table-view');
+            assetList.innerHTML = '';
+            
+            if (assets.length === 0) {
+                assetList.innerHTML = '<p class="no-assets">Нет активов для отображения</p>';
+                return;
+            }
+            
+            assets.forEach(asset => {
+                const assetCard = document.createElement('div');
+                assetCard.className = 'asset-card';
+                
+                // Определяем класс статуса
+                let statusClass = '';
+                let statusText = '';
+                switch(asset.status) {
+                    case 'inventory':
+                        statusClass = 'status-inventory';
+                        statusText = 'На инвентаризации';
+                        break;
+                    case 'completed':
+                        statusClass = 'status-completed';
+                        statusText = 'Завершено';
+                        break;
+                    case 'pending':
+                        statusClass = 'status-pending';
+                        statusText = 'Ожидает';
+                        break;
+                    default:
+                        statusClass = 'status-pending';
+                        statusText = 'Неизвестно';
+                }
+                
+                // Проверяем, есть ли ID инвентаризации в sessionStorage
+                const selectedInventoryId = sessionStorage.getItem('selectedInventoryId');
+                const showCheckbox = selectedInventoryId ? true : false;
+                
+                assetCard.innerHTML = `
+                    <div class="asset-info">
+                        <div class="asset-id">
+                            ${showCheckbox ? `<input type="checkbox" class="asset-checkbox" value="${asset.id}">` : ''}
+                            ID: ${asset.id}
+                        </div>
+                        <div class="asset-type">${asset.type}</div>
+                        <div class="asset-details">
+                            <div><strong>Модель:</strong> ${asset.model}</div>
+                            <div><strong>Производитель:</strong> ${asset.manufacturer}</div>
+                            <div><strong>Серийный номер:</strong> ${asset.serialNumber}</div>
+                            <div><strong>Местоположение:</strong> ${asset.location}</div>
+                            <div><strong>МОЛ:</strong> ${asset.currentOwner}</div>
+                        </div>
+                        <div class="asset-status">
+                            <span>
+                                <span class="status-indicator ${statusClass}"></span>
+                                ${statusText}
+                            </span>
+                            <button class="btn" onclick="window.location.href='asset-detail.html?id=${asset.id}'">Детали</button>
+                        </div>
+                    </div>
+                `;
+                
+                assetList.appendChild(assetCard);
+            });
+            
+            // Проверяем, есть ли ID инвентаризации в sessionStorage
+            const selectedInventoryId = sessionStorage.getItem('selectedInventoryId');
+            const showCheckbox = selectedInventoryId ? true : false;
+            
+            // Добавляем обработчики для чекбоксов только если они отображаются
+            if (showCheckbox) {
+                addCheckboxEventListeners();
+            }
+        }
+        
+        // Функция для добавления обработчиков событий к чекбоксам
+        function addCheckboxEventListeners() {
+            // Проверяем, есть ли ID инвентаризации в sessionStorage
+            const selectedInventoryId = sessionStorage.getItem('selectedInventoryId');
+            const showCheckbox = selectedInventoryId ? true : false;
+            
+            // Если checkbox'ы не отображаются, не добавляем обработчики
+            if (!showCheckbox) {
+                return;
+            }
+            
+            const checkboxes = document.querySelectorAll('.asset-checkbox');
+            const addSelectedBtn = document.getElementById('add-selected-btn');
+            
+            checkboxes.forEach(checkbox => {
+                checkbox.addEventListener('change', function() {
+                    // Проверяем, есть ли выбранные элементы
+                    const selectedCount = document.querySelectorAll('.asset-checkbox:checked').length;
+                    
+                    // Показываем или скрываем кнопку "Добавить выбранные"
+                    if (selectedCount > 0) {
+                        addSelectedBtn.style.display = 'block';
+                    } else {
+                        addSelectedBtn.style.display = 'none';
+                    }
+                });
+            });
+        }
+        
+        // Функция для добавления выбранных активов в инвентаризацию
+        function addToInventory() {
+            // Проверяем, есть ли ID инвентаризации в sessionStorage
+            const inventoryId = sessionStorage.getItem('selectedInventoryId');
+            
+            if (!inventoryId) {
+                InventoryApp.showNotification('Не удалось определить инвентаризацию', 'error');
+                return;
+            }
+            
+            const selectedCheckboxes = document.querySelectorAll('.asset-checkbox:checked');
+            const selectedAssetIds = Array.from(selectedCheckboxes).map(cb => cb.value);
+            
+            if (selectedAssetIds.length === 0) {
+                InventoryApp.showNotification('Не выбрано ни одного актива', 'error');
+                return;
+            }
+            
+            // Находим инвентаризацию и добавляем выбранные активы
+            const inventory = InventoryApp.mockInventories.find(inv => inv.id == inventoryId);
+            
+            if (inventory) {
+                // Получаем объекты активов по ID
+                const selectedAssets = InventoryApp.mockAssets.filter(asset => selectedAssetIds.includes(asset.id));
+                
+                // Добавляем ID активов в массив ассетов инвентаризации
+                selectedAssets.forEach(asset => {
+                    if (!inventory.assets.includes(asset.id)) {
+                        inventory.assets.push(asset.id);
+                    }
+                });
+                
+                InventoryApp.showNotification(`Добавлено ${selectedAssets.length} активов в инвентаризацию`, 'success');
+                
+                // Сохраняем изменения в localStorage
+                InventoryApp.saveData();
+                
+                // Возвращаемся на страницу деталей инвентаризации
+                setTimeout(() => {
+                    window.location.href = `inv_list_details.html?id=${inventoryId}`;
+                }, 1500);
+            } else {
+                InventoryApp.showNotification('Инвентаризация не найдена', 'error');
+            }
+        }
+    </script>
+    <script>
+        function goBack() {
+            window.history.back();
+        }
+    </script>
+</body>
+</html>

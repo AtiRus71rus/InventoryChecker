@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Вход в систему - Инвентаризация ИТ-оборудования</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="app-container">
+        <header class="app-header">
+            <div class="logo-container">
+                <img src="logo.png" alt="Логотип компании" class="logo">
+            </div>
+            <h1>Инвентаризация ИТ-оборудования</h1>
+            <nav class="main-nav">
+                <button id="back-btn" class="nav-btn">Назад</button>
+            </nav>
+        </header>
+        
+        <main class="main-content">
+            <div class="login-container">
+                <h2>Вход в систему</h2>
+                <form id="login-form">
+                    <div class="form-group">
+                        <label for="username">Логин</label>
+                        <input type="text" id="username" name="username" required placeholder="Введите ваш логин">
+                    </div>
+                    <div class="form-group">
+                        <label for="password">Пароль</label>
+                        <input type="password" id="password" name="password" required placeholder="Введите ваш пароль">
+                    </div>
+                    <button type="submit" class="btn">Войти</button>
+                </form>
+            </div>
+        </main>
+        
+        <footer class="app-footer">
+            <p>&copy; 2025 Система инвентаризации ИТ-оборудования</p>
+        </footer>
+    </div>
+    
+    <script src="script.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const loginForm = document.getElementById('login-form');
+            const backBtn = document.getElementById('back-btn');
+            
+            // Обработчик формы входа
+            if (loginForm) {
+                loginForm.addEventListener('submit', function(e) {
+                    e.preventDefault();
+                    
+                    const username = document.getElementById('username').value;
+                    const password = document.getElementById('password').value;
+                    
+                    // Простая валидация (в реальном приложении должна быть интеграция с сервером)
+                    if (username && password) {
+                        // Здесь должна быть интеграция с корпоративной системой аутентификации
+                        InventoryApp.showNotification('Успешный вход в систему', 'success');
+                        
+                        // Перенаправление на главную страницу после успешного входа
+                        setTimeout(() => {
+                            window.location.href = 'assets.html';
+                        }, 1500);
+                    } else {
+                        InventoryApp.showNotification('Неверный логин или пароль', 'error');
+                    }
+                });
+            }
+            
+            // Обработчик кнопки "Назад"
+            if (backBtn) {
+                backBtn.addEventListener('click', function() {
+                    window.location.href = 'index.html';
+                });
+            }
+        });
+    </script>
+</body>
+</html>

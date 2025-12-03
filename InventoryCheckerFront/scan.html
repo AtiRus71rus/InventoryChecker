@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Сканирование - Инвентаризация ИТ-оборудования</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="app-container">
+        <header class="app-header">
+            <div class="logo-container">
+                <button class="back-btn" onclick="goBack()">&larr;</button>
+                <img src="logo.png" alt="Логотип компании" class="logo">
+            </div>
+            <h1>Сканирование активов</h1>
+            <nav class="main-nav">
+                <button id="assets-btn" class="nav-btn">Активы</button>
+                <button id="logout-btn" class="nav-btn">Выход</button>
+            </nav>
+        </header>
+        
+        <main class="main-content">
+            <div class="scan-container">
+                <div class="scan-header">
+                    <h2>Сканирование этикеток</h2>
+                    <p>Наведите камеру на QR-код или штрих-код оборудования</p>
+                </div>
+                
+                <div class="scan-area">
+                    <div id="camera-placeholder">
+                        <div id="qr-placeholder" class="qr-placeholder">
+                        </div>
+                        <p>Камера недоступна</p>
+                        <p>В мобильном приложении будет использоваться реальная камера для сканирования</p>
+                    </div>
+                    <button id="scan-simulator" class="scan-btn">Симуляция сканирования</button>
+                </div>
+                
+                <div id="scan-result" class="scan-result" style="display: none;">
+                    <h3>Результат сканирования</h3>
+                    <div id="result-content"></div>
+                    <button id="confirm-scan" class="btn">Подтвердить сканирование</button>
+                </div>
+            </div>
+        </main>
+        
+        <footer class="app-footer">
+            <p>&copy; 2025 Система инвентаризации ИТ-оборудования</p>
+        </footer>
+    </div>
+    
+    <script src="https://cdn.rawgit.com/davidshimjs/qrcodejs/gh-pages/qrcode.min.js"></script>
+    <script src="script.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Инициализация QR-кода
+            const qrPlaceholder = document.getElementById('qr-placeholder');
+            if (qrPlaceholder) {
+                // Создаем QR-код с произвольным содержимым для демонстрации
+                new QRCode(qrPlaceholder, {
+                    text: "IT-Asset-Scanner://scan",
+                    width: 180,
+                    height: 180,
+                    colorDark: "#000000",
+                    colorLight: "#ffffff",
+                    correctLevel: QRCode.CorrectLevel.H
+                });
+            }
+
+            const scanSimulator = document.getElementById('scan-simulator');
+            const scanResult = document.getElementById('scan-result');
+            const resultContent = document.getElementById('result-content');
+            const confirmScan = document.getElementById('confirm-scan');
+            const assetsBtn = document.getElementById('assets-btn');
+            const logoutBtn = document.getElementById('logout-btn');
+            
+            // Моковые данные активов для симуляции сканирования
+            const mockAssets = InventoryApp.mockAssets;
+            
+            // Получаем ID актива из URL параметров, если он был передан
+            const urlParams = new URLSearchParams(window.location.search);
+            const scannedAssetId = urlParams.get('assetId');
+            
+            // Обработчик симуляции сканирования
+            if (scanSimulator) {
+                scanSimulator.addEventListener('click', function() {
+                    let selectedAsset;
+                    
+                    // Если ID актива передан из страницы деталей, используем его
+                    if (scannedAssetId) {
+                        selectedAsset = mockAssets.find(asset => asset.id === scannedAssetId);
+                    }
+                    
+                    // Если актив не найден по ID или ID не был передан, выбираем случайный актив
+                    if (!selectedAsset) {
+                        selectedAsset = mockAssets[Math.floor(Math.random() * mockAssets.length)];
+                    }
+                    
+                    resultContent.innerHTML = `
+                        <div class="asset-detail-field">
+                            <span class="asset-detail-label">ID актива:</span>
+                            <span class="asset-detail-value">${selectedAsset.id}</span>
+                        </div>
+                        <div class="asset-detail-field">
+                            <span class="asset-detail-label">Тип:</span>
+                            <span class="asset-detail-value">${selectedAsset.type}</span>
+                        </div>
+                        <div class="asset-detail-field">
+                            <span class="asset-detail-label">Модель:</span>
+                            <span class="asset-detail-value">${selectedAsset.model}</span>
+                        </div>
+                        <div class="asset-detail-field">
+                            <span class="asset-detail-label">Производитель:</span>
+                            <span class="asset-detail-value">${selectedAsset.manufacturer}</span>
+                        </div>
+                    `;
+                    
+                    scanResult.style.display = 'block';
+                    
+                    // Сохраняем ID отсканированного актива для подтверждения
+                    window.scannedAssetId = selectedAsset.id;
+                });
+            }
+            
+            // Обработчик подтверждения сканирования
+            if (confirmScan) {
+                confirmScan.addEventListener('click', function() {
+                    if (window.scannedAssetId) {
+                        InventoryApp.showNotification(`Актив ${window.scannedAssetId} отмечен как отсканированный`, 'success');
+                        
+                        // Сброс результата сканирования
+                        scanResult.style.display = 'none';
+                        resultContent.innerHTML = '';
+                        window.scannedAssetId = null;
+                    }
+                });
+            }
+            
+            // Обработчики навигации
+            if (assetsBtn) {
+                assetsBtn.addEventListener('click', function() {
+                    window.location.href = 'assets.html';
+                });
+            }
+            
+            if (logoutBtn) {
+                logoutBtn.addEventListener('click', function() {
+                    InventoryApp.showNotification('Вы вышли из системы', 'success');
+                    setTimeout(() => {
+                        window.location.href = 'index.html';
+                    }, 1500);
+                });
+            }
+        });
+    </script>
+    <script>
+        function goBack() {
+            window.history.back();
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Список инвентаризаций - Инвентаризация ИТ-оборудования</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="app-container">
+        <header class="app-header">
+            <div class="logo-container">
+                <button class="back-btn" onclick="goBack()">&larr;</button>
+                <img src="logo.png" alt="Логотип компании" class="logo">
+            </div>
+            <h1>Инвентаризация ИТ-оборудования</h1>
+            <nav class="main-nav">
+                <button id="inventory-list-btn" class="nav-btn active">Список инвентаризаций</button>
+                <button id="scan-btn" class="nav-btn">Сканировать</button>
+                <button id="reports-btn" class="nav-btn">Отчеты</button>
+                <button id="logout-btn" class="nav-btn">Выход</button>
+            </nav>
+        </header>
+        
+        <main class="main-content">
+            <div class="inventory-list-container">
+                <div class="inventory-list-header">
+                    <h2>Список инвентаризаций</h2>
+                    <div class="header-controls">
+                        <button id="create-inventory-btn" class="btn primary">Создать список инвентаризации</button>
+                        <div class="view-toggle">
+                            <label for="view-mode" class="visually-hidden">Режим просмотра</label>
+                            <select id="view-mode" title="Режим просмотра">
+                                <option value="cards">Карточки</option>
+                                <option value="table">Таблица</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="inventory-list" id="inventory-list">
+                    <!-- Список инвентаризаций будет загружен динамически -->
+                </div>
+            </div>
+        </main>
+        
+        <footer class="app-footer">
+            <p>&copy; 2025 Система инвентаризации ИТ-оборудования</p>
+        </footer>
+    </div>
+    
+    <script src="script.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const inventoryList = document.getElementById('inventory-list');
+            const createInventoryBtn = document.getElementById('create-inventory-btn');
+            const inventoryListBtn = document.getElementById('inventory-list-btn');
+            const scanBtn = document.getElementById('scan-btn');
+            const reportsBtn = document.getElementById('reports-btn');
+            const logoutBtn = document.getElementById('logout-btn');
+            const viewModeSelect = document.getElementById('view-mode');
+            
+            // Моковые данные для инвентаризаций
+            const mockInventories = [
+                {
+                    id: 1,
+                    name: "Инвентаризация офиса №1",
+                    administrator: "Иванов И.И.",
+                    commission: ["Петров П.П.", "Сидоров С.С.", "Козлов К.К."]
+                },
+                {
+                    id: 2,
+                    name: "Инвентаризация серверной",
+                    administrator: "Смирнов С.С.",
+                    commission: ["Волков В.В.", "Медведев М.М."]
+                },
+                {
+                    id: 3,
+                    name: "Инвентаризация склада",
+                    administrator: "Кузнецов К.К.",
+                    commission: ["Попов П.П.", "Васильев В.В.", "Новиков Н.Н.", "Морозов М.М."]
+                }
+            ];
+            
+            // Функция для отображения списка инвентаризаций в виде карточек
+            function renderInventoriesAsCards(inventories) {
+                inventoryList.innerHTML = '';
+                
+                if (inventories.length === 0) {
+                    inventoryList.innerHTML = '<p class="no-inventories">Нет инвентаризаций для отображения</p>';
+                    return;
+                }
+                
+                inventories.forEach(inventory => {
+                    const inventoryCard = document.createElement('div');
+                    inventoryCard.className = 'asset-card';
+                    
+                    inventoryCard.innerHTML = `
+                        <div class="asset-info">
+                            <div class="asset-id">${inventory.name}</div>
+                            <div class="asset-details">
+                                <div><strong>Администратор:</strong> ${inventory.administrator}</div>
+                                <div><strong>Члены комиссии:</strong> ${inventory.commission.join(', ')}</div>
+                            </div>
+                            <div class="asset-status">
+                                <div class="status-container">
+                                    <button class="btn" onclick="viewInventoryDetails(${inventory.id})">Детали</button>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    
+                    inventoryList.appendChild(inventoryCard);
+                });
+            }
+            
+            // Функция для отображения списка инвентаризаций в виде таблицы
+            function renderInventoriesAsTable(inventories) {
+                inventoryList.innerHTML = '';
+                
+                if (inventories.length === 0) {
+                    inventoryList.innerHTML = '<p class="no-inventories">Нет инвентаризаций для отображения</p>';
+                    return;
+                }
+                
+                const table = document.createElement('table');
+                table.className = 'assets-table';
+                
+                // Заголовки таблицы
+                const tableHeader = document.createElement('thead');
+                tableHeader.innerHTML = `
+                    <tr>
+                        <th>Название</th>
+                        <th>Администратор</th>
+                        <th>Члены комиссии</th>
+                        <th>Действия</th>
+                    </tr>
+                `;
+                table.appendChild(tableHeader);
+                
+                // Тело таблицы
+                const tableBody = document.createElement('tbody');
+                inventories.forEach(inventory => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${inventory.name}</td>
+                        <td>${inventory.administrator}</td>
+                        <td>${inventory.commission.join(', ')}</td>
+                        <td>
+                            <button class="btn" onclick="viewInventoryDetails(${inventory.id})">Детали</button>
+                        </td>
+                    `;
+                    tableBody.appendChild(row);
+                });
+                table.appendChild(tableBody);
+                
+                inventoryList.appendChild(table);
+            }
+            
+            // Функция для отображения списка инвентаризаций в зависимости от режима просмотра
+            function renderInventories(inventories) {
+                const viewMode = viewModeSelect ? viewModeSelect.value : 'cards';
+                
+                if (viewMode === 'table') {
+                    renderInventoriesAsTable(inventories);
+                } else {
+                    renderInventoriesAsCards(inventories);
+                }
+            }
+            
+            // Загружаем список инвентаризаций при загрузке страницы
+            if (viewModeSelect) {
+                viewModeSelect.addEventListener('change', function() {
+                    renderInventories(mockInventories);
+                });
+            }
+            
+            // Инициализация отображения
+            renderInventories(mockInventories);
+            
+            // Обработчик кнопки создания инвентаризации
+            if (createInventoryBtn) {
+                createInventoryBtn.addEventListener('click', function() {
+                    // Здесь будет реализована функция создания новой инвентаризации
+                    InventoryApp.showNotification('Создание списка инвентаризации', 'info');
+                });
+            }
+            
+            // Обработчики навигации
+            if (scanBtn) {
+                scanBtn.addEventListener('click', function() {
+                    window.location.href = 'scan.html';
+                });
+            }
+            
+            if (reportsBtn) {
+                reportsBtn.addEventListener('click', function() {
+                    window.location.href = 'reports.html';
+                });
+            }
+            
+            if (logoutBtn) {
+                logoutBtn.addEventListener('click', function() {
+                    InventoryApp.showNotification('Вы вышли из системы', 'success');
+                    setTimeout(() => {
+                        window.location.href = 'index.html';
+                    }, 1500);
+                });
+            }
+        });
+        
+        // Функция для просмотра деталей инвентаризации
+        function viewInventoryDetails(inventoryId) {
+            // Переход на страницу деталей инвентаризации с передачей ID
+            window.location.href = `inv_list_details.html?id=${inventoryId}`;
+        }
+        
+        function goBack() {
+            window.history.back();
+        }
+    </script>
+</body>
+</html>

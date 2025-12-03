@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Инвентаризация ИТ-оборудования</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="app-container">
+        <header class="app-header">
+            <div class="logo-container">
+                <button class="back-btn" onclick="goBack()">&larr;</button>
+                <img src="logo.png" alt="Логотип компании" class="logo">
+            </div>
+            <h1>Инвентаризация ИТ-оборудования</h1>
+            <nav class="main-nav">
+                <button id="login-btn" class="nav-btn">Вход</button>
+            </nav>
+        </header>
+        
+        <main class="main-content">
+            <section class="welcome-section">
+                <h2>Добро пожаловать в систему инвентаризации</h2>
+                <p>Приложение для автоматизации процесса инвентаризации ИТ-активов</p>
+                <div class="features">
+                    <div class="feature-card">
+                        <h3>Сканирование</h3>
+                        <p>Сканируйте штрих-коды и QR-коды для быстрой идентификации оборудования</p>
+                    </div>
+                    <div class="feature-card">
+                        <h3>Отслеживание</h3>
+                        <p>Отмечайте статус инвентаризации и добавляйте комментарии</p>
+                    </div>
+                    <div class="feature-card">
+                        <h3>Отчеты</h3>
+                        <p>Формируйте отчеты об инвентаризации и отправляйте в систему</p>
+                    </div>
+                </div>
+            </section>
+        </main>
+        
+        <footer class="app-footer">
+            <p>&copy; 2025 Система инвентаризации ИТ-оборудования</p>
+        </footer>
+    </div>
+    
+    <script src="script.js"></script>
+    <script>
+        function goBack() {
+            window.history.back();
+        }
+    </script>
+</body>
+</html>

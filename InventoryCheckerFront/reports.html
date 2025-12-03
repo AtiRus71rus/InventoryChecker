@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Отчеты - Инвентаризация ИТ-оборудования</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="app-container">
+        <header class="app-header">
+            <div class="logo-container">
+                <button class="back-btn" onclick="goBack()">&larr;</button>
+                <img src="logo.png" alt="Логотип компании" class="logo">
+            </div>
+            <h1>Отчеты об инвентаризации</h1>
+            <nav class="main-nav">
+                <button id="assets-btn" class="nav-btn">Активы</button>
+                <button id="logout-btn" class="nav-btn">Выход</button>
+            </nav>
+        </header>
+        
+        <main class="main-content">
+            <div class="reports-container">
+                <div class="reports-header">
+                    <h2>Отчеты</h2>
+                    <p>История инвентаризаций и статистика</p>
+                </div>
+                
+                <div class="report-card">
+                    <h3 class="report-title">Ежемесячная инвентаризация офиса 101</h3>
+                    <div class="report-date">Дата: 15.11.2025</div>
+                    <div class="report-stats">
+                        <div class="stat-item">
+                            <div class="stat-value">42</div>
+                            <div class="stat-label">Всего активов</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value">38</div>
+                            <div class="stat-label">Проверено</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value">4</div>
+                            <div class="stat-label">Не проверено</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value">90%</div>
+                            <div class="stat-label">Выполнено</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="report-card">
+                    <h3 class="report-title">Инвентаризация серверного оборудования</h3>
+                    <div class="report-date">Дата: 01.11.2025</div>
+                    <div class="report-stats">
+                        <div class="stat-item">
+                            <div class="stat-value">15</div>
+                            <div class="stat-label">Всего активов</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value">15</div>
+                            <div class="stat-label">Проверено</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value">0</div>
+                            <div class="stat-label">Не проверено</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value">100%</div>
+                            <div class="stat-label">Выполнено</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="report-card">
+                    <h3 class="report-title">Инвентаризация периферийных устройств</h3>
+                    <div class="report-date">Дата: 20.10.2025</div>
+                    <div class="report-stats">
+                        <div class="stat-item">
+                            <div class="stat-value">28</div>
+                            <div class="stat-label">Всего активов</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value">25</div>
+                            <div class="stat-label">Проверено</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value">3</div>
+                            <div class="stat-label">Не проверено</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value">89%</div>
+                            <div class="stat-label">Выполнено</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="report-actions">
+                    <button class="btn" id="generate-report-btn">Сформировать новый отчет</button>
+                    <button class="btn" id="export-btn">Экспортировать отчеты</button>
+                </div>
+            </div>
+        </main>
+        
+        <footer class="app-footer">
+            <p>&copy; 2025 Система инвентаризации ИТ-оборудования</p>
+        </footer>
+    </div>
+    
+    <script src="script.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const assetsBtn = document.getElementById('assets-btn');
+            const logoutBtn = document.getElementById('logout-btn');
+            const generateReportBtn = document.getElementById('generate-report-btn');
+            const exportBtn = document.getElementById('export-btn');
+            
+            // Обработчики навигации
+            if (assetsBtn) {
+                assetsBtn.addEventListener('click', function() {
+                    window.location.href = 'assets.html';
+                });
+            }
+            
+            if (logoutBtn) {
+                logoutBtn.addEventListener('click', function() {
+                    InventoryApp.showNotification('Вы вышли из системы', 'success');
+                    setTimeout(() => {
+                        window.location.href = 'index.html';
+                    }, 1500);
+                });
+            }
+            
+            // Обработчики действий с отчетами
+            if (generateReportBtn) {
+                generateReportBtn.addEventListener('click', function() {
+                    InventoryApp.showNotification('Формирование нового отчета...', 'success');
+                    // Здесь будет логика для создания нового отчета
+                });
+            }
+            
+            if (exportBtn) {
+                exportBtn.addEventListener('click', function() {
+                    InventoryApp.showNotification('Экспорт отчетов запущен', 'success');
+                    // Здесь будет логика для экспорта отчетов
+                });
+            }
+        });
+    </script>
+    <script>
+        function goBack() {
+            window.history.back();
+        }
+    </script>
+</body>
+</html>
